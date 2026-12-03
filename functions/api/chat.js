@@ -1,6 +1,6 @@
 // POST /api/chat — the Oracle's mouthpiece.
-// Validates input, rate-limits per visitor, then asks Workers AI to speak.
-// No secrets here: the Workers AI binding is account-scoped.
+// Validates input, rate-limits per visitor, then asks an OpenAI-compatible
+// provider to speak. Workers AI answers only while no provider key is set.
 
 const MAX_MESSAGE = 600;
 const MAX_HISTORY = 20;
@@ -11,6 +11,27 @@ const MAX_HISTORY_CHARS = 4000; // total history sent to the model, newest first
 const DEFAULT_DAILY_CAP = 700; // global AI replies per UTC day (needs PYTHIA_KV)
 const MAX_REPLY = 2000; // longest assistant turn accepted back; it must arrive whole to verify
 const MAX_BODY = 131072; // bytes; a full 20-turn history of long Greek replies is about 80 KB
+
+// Visitors type free text, so it is treated as EU personal data: Mistral (EU)
+// by default, Claude Haiku as the backup. Exact model versions only.
+// PYTHIA_PROVIDER picks one; its key comes from the env var named in keyEnv.
+export const PROVIDERS = {
+  mistral: {
+    url: 'https://api.mistral.ai/v1/chat/completions',
+    keyEnv: 'MISTRAL_API_KEY',
+    model: 'mistral-small-2603',
+    acceptsTemperature: true,
+    extra: { reasoning_effort: 'none' },
+  },
+  anthropic: {
+    url: 'https://api.anthropic.com/v1/chat/completions',
+    keyEnv: 'ANTHROPIC_API_KEY',
+    model: 'claude-haiku-5-5',
+    acceptsTemperature: false,
+    extra: { thinking: { type: 'disabled' } },
+  },
+};
+const PROVIDER_TIMEOUT_MS = 25000;
 
 // Gemma answers in an OpenAI-shaped response (res.choices[0].message.content)
 // and, without enable_thinking: false, burns its whole token budget on hidden
@@ -85,7 +106,7 @@ const SENTENCE_ENDS = '.!?;;'; // includes the Greek question mark, not just AS
 // Single source of truth for what each request type does: token/temperature
 // budget, and (for everything but chat) the fixed task text sent as the
 // visitor's "message" instead of anything they typed.
-const MODES = {
+export const MODES = {
   chat: { maxTokens: 320, temperature: 0.6 },
   judge: {
     maxTokens: 160,
@@ -292,6 +313,48 @@ function isForeignOrigin(request) {
   }
 }
 
+// Mistral Small 4 returns content as a list of chunks (thinking, then text)
+// even with reasoning off; other providers return a string.
+export function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.filter((c) => c?.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('');
+}
+
+// The provider the env selects, or null when its key is missing, which leaves
+// the Workers AI chain to answer. An unknown name is a misconfiguration.
+function providerFor(env) {
+  const name = env.PYTHIA_PROVIDER || 'mistral';
+  if (!Object.hasOwn(PROVIDERS, name)) throw { status: 'BAD_PROVIDER' };
+  const provider = PROVIDERS[name];
+  const apiKey = env[provider.keyEnv];
+  return apiKey ? { ...provider, apiKey } : null;
+}
+
+// Haiku 5.5 rejects a non-default temperature, and its default thinking would
+// eat the small token budgets, so each provider says what it accepts.
+export const providerBody = (provider, messages, maxTokens, temperature) => ({
+  model: provider.model,
+  messages,
+  max_tokens: maxTokens,
+  ...(provider.acceptsTemperature && { temperature }),
+  ...provider.extra,
+});
+
+async function askProvider(provider, messages, maxTokens, temperature) {
+  const res = await fetch(provider.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}` },
+    body: JSON.stringify(providerBody(provider, messages, maxTokens, temperature)),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+  });
+  if (!res.ok) throw { status: res.status };
+  const choice = (await res.json())?.choices?.[0];
+  const reply = cleanReply(textOf(choice?.message?.content).trim(), choice?.finish_reason === 'length');
+  if (!reply) throw { code: 'EMPTY_REPLY' };
+  return reply;
+}
+
 async function runModel(env, model, messages, maxTokens, temperature) {
   const options = MODELS[model] || {};
   const res = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature, ...options });
@@ -376,15 +439,18 @@ export async function onRequestPost(context) {
 
   try {
     const lastUser = modeName === 'chat' ? message : turns.findLast((t) => t.role === 'user')?.content ?? '';
-    const reply = await askOracle(env, messages, mode.maxTokens, mode.temperature, GREEK_RE.test(lastUser));
+    const provider = providerFor(env);
+    const reply = provider
+      ? await askProvider(provider, messages, mode.maxTokens, mode.temperature)
+      : await askOracle(env, messages, mode.maxTokens, mode.temperature, GREEK_RE.test(lastUser));
     if (!reply) return json({ error: 'EMPTY_REPLY' }, 502);
     if (!key || !cid) return json({ reply });
     return json({ reply, sig: await signText(key, linkPayload(cid, prev, modeName, message, reply)) });
   } catch (err) {
     const code = err && (err.code || err.status);
     if (code === 3036) return json({ error: 'BUDGET' }, 429); // daily free neurons spent
-    if (code === 3040) return json({ error: 'CAPACITY' }, 503);
-    if (code === 403 || code === 5035) return json({ error: 'MODEL' }, 500);
+    if (code === 3040 || code === 429) return json({ error: 'CAPACITY' }, 503);
+    if (code === 401 || code === 403 || code === 5035 || code === 'BAD_PROVIDER') return json({ error: 'MODEL' }, 500);
     if (code === 'EMPTY_REPLY') return json({ error: 'EMPTY_REPLY' }, 502);
     return json({ error: 'AI' }, 502);
   }

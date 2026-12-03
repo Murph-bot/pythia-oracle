@@ -498,3 +498,106 @@ test('DeepSeek is asked not to think, so its budget goes to the reply', async ()
   await onRequestPost({ request: makeRequest({ message: 'Γεια σου' }), env });
   assert.equal(calls[0].opts.chat_template_kwargs.thinking, false);
 });
+
+function stubFetch(respond) {
+  const sent = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url, init, body: JSON.parse(init.body) });
+    return respond(url);
+  };
+  return { sent, restore: () => { globalThis.fetch = original; } };
+}
+
+const providerReply = (content, finish_reason = 'stop') =>
+  new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }] }), { status: 200 });
+
+test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reasoning off, not Workers AI', async () => {
+  stubCaches();
+  const { env, calls } = makeEnv(() => ({ response: 'workers' }));
+  env.MISTRAL_API_KEY = 'k';
+  const f = stubFetch(() => providerReply([{ type: 'thinking', thinking: [] }, { type: 'text', text: 'Know thyself.' }]));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'Γεια σου' }), env });
+    assert.equal((await res.json()).reply, 'Know thyself.');
+    assert.equal(calls.length, 0);
+    assert.equal(f.sent[0].url, 'https://api.mistral.ai/v1/chat/completions');
+    assert.equal(f.sent[0].body.model, 'mistral-small-2603');
+    assert.equal(f.sent[0].body.reasoning_effort, 'none');
+    assert.equal(f.sent[0].body.temperature, 0.6);
+    assert.equal(f.sent[0].init.headers.Authorization, 'Bearer k');
+  } finally {
+    f.restore();
+  }
+});
+
+test('PYTHIA_PROVIDER=anthropic sends the chat to Claude Haiku 5.5 with its own key', async () => {
+  stubCaches();
+  const { env } = makeEnv(() => ({ response: 'workers' }));
+  Object.assign(env, { PYTHIA_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'a', MISTRAL_API_KEY: 'm' });
+  const f = stubFetch(() => providerReply('Leap when the water is deep.'));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'should i quit?' }), env });
+    assert.equal((await res.json()).reply, 'Leap when the water is deep.');
+    assert.equal(f.sent[0].url, 'https://api.anthropic.com/v1/chat/completions');
+    assert.equal(f.sent[0].body.model, 'claude-haiku-5-5');
+    assert.equal(f.sent[0].init.headers.Authorization, 'Bearer a');
+    assert.equal('temperature' in f.sent[0].body, false, 'Haiku 5.5 rejects a non-default temperature');
+    assert.deepEqual(f.sent[0].body.thinking, { type: 'disabled' });
+  } finally {
+    f.restore();
+  }
+});
+
+test('without the provider key, Workers AI still answers', async () => {
+  stubCaches();
+  const { env, calls } = makeEnv(() => ({ choices: [{ message: { content: 'From the old temple.' } }] }));
+  const f = stubFetch(() => providerReply('never'));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'hello' }), env });
+    assert.equal((await res.json()).reply, 'From the old temple.');
+    assert.equal(f.sent.length, 0);
+    assert.equal(calls[0].model, GEMMA);
+  } finally {
+    f.restore();
+  }
+});
+
+test('provider errors map to the same codes the client already shows', async () => {
+  for (const [status, error, code] of [[429, 'CAPACITY', 503], [401, 'MODEL', 500], [500, 'AI', 502]]) {
+    stubCaches();
+    const { env } = makeEnv(() => ({ response: 'workers' }));
+    env.MISTRAL_API_KEY = 'k';
+    const f = stubFetch(() => new Response('{}', { status }));
+    try {
+      const res = await onRequestPost({ request: makeRequest({ message: 'hello' }), env });
+      assert.equal(res.status, code);
+      assert.equal((await res.json()).error, error);
+    } finally {
+      f.restore();
+    }
+  }
+});
+
+test('an unknown PYTHIA_PROVIDER is a configuration error, not a silent fallback', async () => {
+  stubCaches();
+  const { env, calls } = makeEnv(() => ({ response: 'workers' }));
+  env.PYTHIA_PROVIDER = 'deepseek';
+  const res = await onRequestPost({ request: makeRequest({ message: 'hello' }), env });
+  assert.equal(res.status, 500);
+  assert.equal((await res.json()).error, 'MODEL');
+  assert.equal(calls.length, 0);
+});
+
+test('a provider reply cut off by max_tokens is trimmed to its last full sentence', async () => {
+  stubCaches();
+  const { env } = makeEnv(() => ({ response: 'workers' }));
+  env.MISTRAL_API_KEY = 'k';
+  const f = stubFetch(() => providerReply('Keep the salary. Let nights be your for', 'length'));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'startup?' }), env });
+    assert.equal((await res.json()).reply, 'Keep the salary.');
+  } finally {
+    f.restore();
+  }
+});
