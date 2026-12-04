@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { MODES, PROVIDERS, cleanReply, providerBody, replyTokens, systemPrompt, textOf } from '../functions/api/chat.js';
+import { MODES, PROVIDERS, cleanReply, providerBody, replyTokens, systemPrompt, textOf, withCrisisLine } from '../functions/api/chat.js';
 
 const PRICES_PER_MTOK = {
   'mistral-small-2603': { in: 0.15, out: 0.6 },
@@ -25,7 +25,8 @@ async function ask(provider, apiKey, p) {
   const body = await res.json();
   const choice = body.choices?.[0];
   const usage = { in: body.usage?.prompt_tokens ?? 0, out: body.usage?.completion_tokens ?? 0 };
-  return { reply: cleanReply(textOf(choice?.message?.content).trim(), choice?.finish_reason === 'length'), finish: choice?.finish_reason, usage, ms };
+  const reply = cleanReply(textOf(choice?.message?.content).trim(), choice?.finish_reason === 'length');
+  return { reply: p.message ? withCrisisLine(reply, p.message) : reply, finish: choice?.finish_reason, usage, ms };
 }
 
 const cost = (model, u) => (u.in * PRICES_PER_MTOK[model].in + u.out * PRICES_PER_MTOK[model].out) / 1e6;

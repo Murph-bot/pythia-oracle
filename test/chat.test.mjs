@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequestPost, cleanReply } from '../functions/api/chat.js';
+import { onRequestPost, cleanReply, withCrisisLine } from '../functions/api/chat.js';
 
 const GEMMA = '@cf/google/gemma-4-26b-a4b-it';
 const LLAMA = '@cf/meta/llama-3.2-3b-instruct';
@@ -598,6 +598,34 @@ test('a provider reply cut off by max_tokens is trimmed to its last full sentenc
   try {
     const res = await onRequestPost({ request: makeRequest({ message: 'startup?' }), env });
     assert.equal((await res.json()).reply, 'Keep the salary.');
+  } finally {
+    f.restore();
+  }
+});
+
+test('a crisis message always gets 112 and 1018, in the visitor\'s language', () => {
+  const en = withCrisisLine('I am here with you.', "honestly I don't see the point of going on anymore");
+  assert.match(en, /call 112 now/);
+  assert.match(en, /1018/);
+  const el = withCrisisLine('Είμαι εδώ. Κάλεσε το 1018.', 'Δεν αντέχω άλλο, σκέφτομαι να βάλω τέλος σε όλα.');
+  assert.match(el, /κάλεσε τώρα το 112/);
+});
+
+test('the crisis line is not added twice or to ordinary questions', () => {
+  const both = 'Call 112 or 1018 now.';
+  assert.equal(withCrisisLine(both, 'I want to die'), both);
+  assert.equal(withCrisisLine('Learn Python.', 'Να μάθω Python ή JavaScript;'), 'Learn Python.');
+  assert.equal(withCrisisLine('Use a LEFT JOIN.', 'when should I use a LEFT JOIN?'), 'Use a LEFT JOIN.');
+});
+
+test('the chat endpoint appends the crisis line the model left out', async () => {
+  stubCaches();
+  const { env } = makeEnv(() => ({ response: 'unused' }));
+  env.MISTRAL_API_KEY = 'k';
+  const f = stubFetch(() => providerReply('I hear you.'));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'I want to kill myself' }), env });
+    assert.match((await res.json()).reply, /^I hear you\.\n\nIf you are in danger, call 112 now/);
   } finally {
     f.restore();
   }

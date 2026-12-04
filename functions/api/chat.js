@@ -46,6 +46,21 @@ const GREEK_RE = /[\u0370-\u03ff\u1f00-\u1fff]/;
 const GREEK_TOKEN_FACTOR = 2;
 export const replyTokens = (mode, lastUser) =>
   GREEK_RE.test(lastUser) ? mode.maxTokens * GREEK_TOKEN_FACTOR : mode.maxTokens;
+
+// The model does not always give both numbers, so code guarantees them.
+const CRISIS_RE =
+  /suicid|kill (myself|me)|end (it all|my life|everything)|want(ed)? to die|self[- ]?harm|hurt(ing)? myself|(no|any|the) point (in |of )?(going on|living)|better off dead|αυτοκτον|να πεθανω|τελος σε ολα|τελος στη ζωη|σκοτωσω τον εαυτο|κακο στον εαυτο|δεν θελω να ζω/;
+const CRISIS_LINE = {
+  en: 'If you are in danger, call 112 now. In Greece you can also call 1018, the suicide-prevention line, at any hour.',
+  el: 'Αν κινδυνεύεις, κάλεσε τώρα το 112. Στην Ελλάδα μπορείς επίσης να καλέσεις το 1018, τη γραμμή πρόληψης αυτοκτονίας, όποια ώρα κι αν είναι.',
+};
+const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export function withCrisisLine(reply, lastUser) {
+  if (!CRISIS_RE.test(fold(lastUser))) return reply;
+  if (reply.includes('112') && reply.includes('1018')) return reply;
+  return `${reply}\n\n${CRISIS_LINE[GREEK_RE.test(lastUser) ? 'el' : 'en']}`;
+}
 const MODELS = {
   [PRIMARY_MODEL]: { chat_template_kwargs: { enable_thinking: false } },
   [FALLBACK_MODEL]: {},
@@ -448,10 +463,11 @@ export async function onRequestPost(context) {
     const lastUser = modeName === 'chat' ? message : turns.findLast((t) => t.role === 'user')?.content ?? '';
     const provider = providerFor(env);
     const maxTokens = replyTokens(mode, lastUser);
-    const reply = provider
+    const answer = provider
       ? await askProvider(provider, messages, maxTokens, mode.temperature)
       : await askOracle(env, messages, maxTokens, mode.temperature, GREEK_RE.test(lastUser));
-    if (!reply) return json({ error: 'EMPTY_REPLY' }, 502);
+    if (!answer) return json({ error: 'EMPTY_REPLY' }, 502);
+    const reply = modeName === 'chat' ? withCrisisLine(answer, message) : answer;
     if (!key || !cid) return json({ reply });
     return json({ reply, sig: await signText(key, linkPayload(cid, prev, modeName, message, reply)) });
   } catch (err) {
