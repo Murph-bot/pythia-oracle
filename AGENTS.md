@@ -41,6 +41,13 @@
 
 - **Deploy needs auth**: `npx wrangler login` (browser OAuth) — only the user
   can do this. Everything else works without it.
+- **Provider first**: with `MISTRAL_API_KEY` set (or `PYTHIA_PROVIDER=anthropic`
+  + `ANTHROPIC_API_KEY`), `/api/chat` calls that OpenAI-compatible API with the
+  pinned model in `PROVIDERS` and skips Workers AI entirely. Mistral Small 4
+  returns `content` as chunks even with `reasoning_effort: "none"`; `textOf`
+  reads the text chunks. Never use `-latest` aliases or send visitor text to
+  DeepSeek/GLM/MiniMax's own APIs. The Workers AI notes below apply only when
+  no provider key is set.
 - **Free-plan model access**: some models 403 on the free plan (error 5035).
   The chain tries `@cf/google/gemma-4-26b-a4b-it` first, then falls back to
   `@cf/meta/llama-3.2-3b-instruct`. Override with `PYTHIA_MODEL`.

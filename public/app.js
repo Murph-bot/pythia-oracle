@@ -452,7 +452,7 @@ function cmdJudge() { incantation('judge', 'The Oracle weighs your karma...', JU
 function cmdFortune() { incantation('fortune', 'The Oracle whispers:', FORTUNES); }
 function cmdCreate() { incantation('create', 'The void stirs...', IDEAS); }
 
-const PRIVACY = 'Privacy. This site does not store your conversations. Your chat is saved only in your own browser; type clear to erase it. Each message is sent to Cloudflare Workers AI to generate a reply and is not kept afterward or used to train AI models. Your IP address is used only to prevent abuse, and that record expires within 24 hours. No accounts, no cookies, no analytics.';
+const PRIVACY = 'Privacy. This site does not store your conversations. Your chat is saved only in your own browser; type clear to erase it. Each message is sent to an AI provider to generate a reply: Mistral AI in the EU, or Cloudflare Workers AI or Anthropic when Mistral is not in use. Your IP address is used only to prevent abuse, and that record expires within 24 hours. No accounts, no cookies, no analytics.';
 
 function cmdPrivacy() { printText(PRIVACY, 'dim'); }
 
