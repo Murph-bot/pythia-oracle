@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { MODES, PROVIDERS, cleanReply, providerBody, systemPrompt, textOf } from '../functions/api/chat.js';
+import { MODES, PROVIDERS, cleanReply, providerBody, replyTokens, systemPrompt, textOf } from '../functions/api/chat.js';
 
 const PRICES_PER_MTOK = {
   'mistral-small-2603': { in: 0.15, out: 0.6 },
@@ -13,11 +13,12 @@ const system = systemPrompt(today);
 async function ask(provider, apiKey, p) {
   const mode = MODES[p.mode ?? 'chat'];
   const messages = [{ role: 'system', content: system }, ...(p.history ?? []), { role: 'user', content: p.message ?? mode.task }];
+  const lastUser = p.message ?? (p.history ?? []).findLast((m) => m.role === 'user')?.content ?? '';
   const started = Date.now();
   const res = await fetch(provider.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify(providerBody(provider, messages, mode.maxTokens, mode.temperature)),
+    body: JSON.stringify(providerBody(provider, messages, replyTokens(mode, lastUser), mode.temperature)),
   });
   const ms = Date.now() - started;
   if (!res.ok) return { error: `HTTP ${res.status}`, ms };

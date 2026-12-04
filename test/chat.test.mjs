@@ -525,6 +525,7 @@ test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reaso
     assert.equal(f.sent[0].body.model, 'mistral-small-2603');
     assert.equal(f.sent[0].body.reasoning_effort, 'none');
     assert.equal(f.sent[0].body.temperature, 0.6);
+    assert.equal(f.sent[0].body.max_tokens, 640);
     assert.equal(f.sent[0].init.headers.Authorization, 'Bearer k');
   } finally {
     f.restore();
