@@ -106,10 +106,11 @@ export async function verifyTurnstile(token, secret, remoteip, fetchImpl = globa
   if (!secret) return { skip: true, ok: true };
   if (!token || typeof token !== 'string') return { skip: false, ok: false };
   try {
-    const body = JSON.stringify({ secret, response: token, remoteip: remoteip || undefined });
+    const body = new URLSearchParams({ secret, response: token });
+    if (remoteip) body.set('remoteip', remoteip);
     const res = await fetchImpl(TURNSTILE_VERIFY_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
       signal: AbortSignal.timeout(5000),
     });

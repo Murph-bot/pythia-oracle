@@ -101,13 +101,33 @@ test('verifyTurnstile skips when no secret and rejects missing token when secret
   assert.equal(bad.ok, false);
   const fetchImpl = async (url, init) => {
     assert.match(url, /siteverify/);
-    const body = JSON.parse(init.body);
-    assert.equal(body.secret, 'sec');
-    assert.equal(body.response, 'tok');
+    assert.equal(init.method, 'POST');
+    assert.match(String(init.headers['Content-Type']), /application\/x-www-form-urlencoded/);
+    const params = init.body instanceof URLSearchParams ? init.body : new URLSearchParams(init.body);
+    assert.equal(params.get('secret'), 'sec');
+    assert.equal(params.get('response'), 'tok');
+    assert.equal(params.get('remoteip'), '1.2.3.4');
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   };
   const good = await verifyTurnstile('tok', 'sec', '1.2.3.4', fetchImpl);
   assert.equal(good.ok, true);
+});
+
+test('verifyTurnstile POSTs form data and omits remoteip when it is missing', async () => {
+  const fetchImpl = async (url, init) => {
+    assert.match(url, /siteverify/);
+    assert.equal(init.method, 'POST');
+    assert.match(String(init.headers['Content-Type']), /application\/x-www-form-urlencoded/);
+    assert.equal(init.body instanceof URLSearchParams, true);
+    const params = init.body;
+    assert.equal(params.get('secret'), 'sec');
+    assert.equal(params.get('response'), 'tok');
+    assert.equal(params.has('remoteip'), false);
+    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  };
+  const good = await verifyTurnstile('tok', 'sec', '', fetchImpl);
+  assert.equal(good.ok, true);
+  assert.equal(good.skip, false);
 });
 
 test('LLM_PAUSED returns 503 without calling the provider', async () => {
