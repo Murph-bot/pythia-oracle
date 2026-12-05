@@ -77,6 +77,17 @@ npx --yes wrangler@4.148.0 pages secret put MISTRAL_API_KEY --project-name pythi
 
 For `npm run dev`, put `PYTHIA_HISTORY_SECRET=<any string>` (and optionally
 `MISTRAL_API_KEY`) in `.dev.vars` (gitignored).
+
+Optional safety controls (Pages secrets / `.dev.vars`):
+
+- `LLM_PAUSED=true` — `/api/chat` returns HTTP 503 with a resting message; no
+  provider calls.
+- `TURNSTILE_SECRET` — when set, `/api/chat` requires a valid
+  `cf-turnstile-response` token (Cloudflare Turnstile siteverify). When unset,
+  verification is skipped so production keeps working until you create a widget.
+- Turnstile site key — set the `turnstile-sitekey` meta tag in
+  `public/index.html` (non-empty `content`) so the browser renders the widget
+  and sends the token.
 ```
 
 The AI binding comes from `wrangler.toml` (`[ai] binding = "AI"`).

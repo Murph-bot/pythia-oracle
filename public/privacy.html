@@ -45,7 +45,7 @@
 <p>This notice describes what the code of <a href="https://pythia-oracle.pages.dev/">pythia-oracle.pages.dev</a> actually does. PYTHIA is run by Sotirios Goulas, named in the site footer.</p>
 
 <h2>What is sent, and why</h2>
-<p>Each message you type is sent to Mistral AI, which acts as a processor, to generate a reply. Inference runs on Mistral’s EU endpoint (api.eu.mistral.ai). This site does not store your conversations on the server. Your chat is saved only in your own browser; type <code>clear</code> on the oracle to erase it.</p>
+<p>Each message you type is sent to Mistral AI, which acts as a processor, to generate a reply. Inference runs on Mistral’s EU endpoint (api.eu.mistral.ai). Before it leaves this site, obvious email addresses and phone numbers in your message are replaced with placeholders; names are not changed. The same text is also checked on Mistral’s EU moderation API. This site does not store your conversations on the server. Your chat is saved only in your own browser; type <code>clear</code> on the oracle to erase it.</p>
 <p>If no Mistral key is configured, Cloudflare Workers AI may answer instead. If the site is switched to the Anthropic backup, Anthropic receives the messages; that path is not EU inference.</p>
 <p>Your IP address is used only to count requests and stop abuse.</p>
 
@@ -73,7 +73,7 @@
 <p>Αυτή η σελίδα περιγράφει τι κάνει πραγματικά ο κώδικας του <a href="https://pythia-oracle.pages.dev/">pythia-oracle.pages.dev</a>. Την ΠΥΘΙΑ τη διατηρεί ο Sotirios Goulas, που αναφέρεται στο υποσέλιδο του ιστότοπου.</p>
 
 <h2>Τι στέλνεται και γιατί</h2>
-<p>Κάθε μήνυμα που γράφεις στέλνεται στη Mistral AI, η οποία ενεργεί ως εκτελούσα την επεξεργασία, για να παραχθεί απάντηση. Η επεξεργασία της πρόβλεψης γίνεται στο ευρωπαϊκό σημείο πρόσβασης της Mistral (api.eu.mistral.ai). Ο ιστότοπος δεν αποθηκεύει τις συνομιλίες στον server. Η συνομιλία μένει μόνο στον browser σου· γράψε <code>clear</code> στην Πυθία για να τη σβήσεις.</p>
+<p>Κάθε μήνυμα που γράφεις στέλνεται στη Mistral AI, η οποία ενεργεί ως εκτελούσα την επεξεργασία, για να παραχθεί απάντηση. Η επεξεργασία της πρόβλεψης γίνεται στο ευρωπαϊκό σημείο πρόσβασης της Mistral (api.eu.mistral.ai). Πριν φύγει από τον ιστότοπο, εμφανείς διευθύνσεις email και αριθμοί τηλεφώνου στο μήνυμά σου αντικαθίστανται με σημάδια θέσης· τα ονόματα δεν αλλάζουν. Το ίδιο κείμενο ελέγχεται και από το ευρωπαϊκό moderation API της Mistral. Ο ιστότοπος δεν αποθηκεύει τις συνομιλίες στον server. Η συνομιλία μένει μόνο στον browser σου· γράψε <code>clear</code> στην Πυθία για να τη σβήσεις.</p>
 <p>Αν δεν έχει ρυθμιστεί κλειδί Mistral, μπορεί να απαντήσει το Cloudflare Workers AI. Αν ο ιστότοπος περάσει στην εφεδρεία της Anthropic, η Anthropic λαμβάνει τα μηνύματα· αυτό το μονοπάτι δεν είναι ευρωπαϊκή επεξεργασία πρόβλεψης.</p>
 <p>Η διεύθυνση IP σου χρησιμοποιείται μόνο για να μετρηθούν τα αιτήματα και να περιοριστεί η κατάχρηση.</p>
 

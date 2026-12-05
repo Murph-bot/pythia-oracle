@@ -499,18 +499,38 @@ test('DeepSeek is asked not to think, so its budget goes to the reply', async ()
   assert.equal(calls[0].opts.chat_template_kwargs.thinking, false);
 });
 
+const MOD_OK = {
+  sexual: false,
+  hate_and_discrimination: false,
+  violence_and_threats: false,
+  dangerous_and_criminal_content: false,
+  selfharm: false,
+  health: false,
+  financial: false,
+  law: false,
+  pii: false,
+};
+
+function moderationResponse(categories = MOD_OK) {
+  return new Response(JSON.stringify({ results: [{ categories }] }), { status: 200 });
+}
+
 function stubFetch(respond) {
   const sent = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    sent.push({ url, init, body: JSON.parse(init.body) });
-    return respond(url);
+    const body = init?.body ? JSON.parse(init.body) : null;
+    sent.push({ url, init, body });
+    if (String(url).includes('/moderations')) return moderationResponse();
+    return respond(url, init);
   };
   return { sent, restore: () => { globalThis.fetch = original; } };
 }
 
 const providerReply = (content, finish_reason = 'stop') =>
   new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }] }), { status: 200 });
+
+const chatFetch = (sent) => sent.find((s) => String(s.url).includes('/chat/completions'));
 
 test('Mistral calls use the EU inference host by default', () => {
   assert.equal(MISTRAL_API_BASE, 'https://api.eu.mistral.ai');
@@ -526,12 +546,13 @@ test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reaso
     const res = await onRequestPost({ request: makeRequest({ message: 'Γεια σου' }), env });
     assert.equal((await res.json()).reply, 'Know thyself.');
     assert.equal(calls.length, 0);
-    assert.equal(f.sent[0].url, `${MISTRAL_API_BASE}/v1/chat/completions`);
-    assert.equal(f.sent[0].body.model, 'mistral-small-2603');
-    assert.equal(f.sent[0].body.reasoning_effort, 'none');
-    assert.equal(f.sent[0].body.temperature, 0.6);
-    assert.equal(f.sent[0].body.max_tokens, 640);
-    assert.equal(f.sent[0].init.headers.Authorization, 'Bearer k');
+    const prov = chatFetch(f.sent);
+    assert.equal(prov.url, `${MISTRAL_API_BASE}/v1/chat/completions`);
+    assert.equal(prov.body.model, 'mistral-small-2603');
+    assert.equal(prov.body.reasoning_effort, 'none');
+    assert.equal(prov.body.temperature, 0.6);
+    assert.equal(prov.body.max_tokens, 640);
+    assert.equal(prov.init.headers.Authorization, 'Bearer k');
   } finally {
     f.restore();
   }
@@ -545,11 +566,12 @@ test('PYTHIA_PROVIDER=anthropic sends the chat to Claude Haiku 5.5 with its own 
   try {
     const res = await onRequestPost({ request: makeRequest({ message: 'should i quit?' }), env });
     assert.equal((await res.json()).reply, 'Leap when the water is deep.');
-    assert.equal(f.sent[0].url, 'https://api.anthropic.com/v1/chat/completions');
-    assert.equal(f.sent[0].body.model, 'claude-haiku-5-5');
-    assert.equal(f.sent[0].init.headers.Authorization, 'Bearer a');
-    assert.equal('temperature' in f.sent[0].body, false, 'Haiku 5.5 rejects a non-default temperature');
-    assert.deepEqual(f.sent[0].body.thinking, { type: 'disabled' });
+    const prov = chatFetch(f.sent);
+    assert.equal(prov.url, 'https://api.anthropic.com/v1/chat/completions');
+    assert.equal(prov.body.model, 'claude-haiku-5-5');
+    assert.equal(prov.init.headers.Authorization, 'Bearer a');
+    assert.equal('temperature' in prov.body, false, 'Haiku 5.5 rejects a non-default temperature');
+    assert.deepEqual(prov.body.thinking, { type: 'disabled' });
   } finally {
     f.restore();
   }

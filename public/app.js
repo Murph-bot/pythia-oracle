@@ -672,17 +672,43 @@ const ERROR_LINES = {
   AI: TEMPLE_RESTLESS,
   MODEL: TEMPLE_RESTLESS,
   EMPTY_REPLY: TEMPLE_RESTLESS,
+  PAUSED: 'Pythia is resting. The temple is quiet; return when the marble wakes.',
+  TURNSTILE: 'The wards of the temple could not see you clearly. Wait a moment and speak again.',
   NETWORK: 'The temple is unreachable — the Oracle cannot hear you from this distance. Check the skies (the internet) and speak again.',
 };
+
+let turnstileToken = '';
+const turnstileSiteKey = document.querySelector('meta[name="turnstile-sitekey"]')?.content?.trim() || '';
+if (turnstileSiteKey) {
+  const slot = $('turnstile-slot');
+  if (slot) slot.hidden = false;
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad';
+  s.async = true;
+  s.defer = true;
+  document.head.appendChild(s);
+  window.onTurnstileLoad = () => {
+    if (!window.turnstile || !slot) return;
+    window.turnstile.render(slot, {
+      sitekey: turnstileSiteKey,
+      theme: 'dark',
+      callback: (token) => { turnstileToken = token; },
+      'expired-callback': () => { turnstileToken = ''; },
+      'error-callback': () => { turnstileToken = ''; },
+    });
+  };
+}
 
 // The one fetch primitive: every conversational path (chat and the AI-powered
 // incantations) goes through this. Resolves to { reply } or { error }, never
 // rejects, so callers never need a .catch.
 function consult(mode, message, conv) {
+  const payload = { mode, message, history: conv.history, anchor: conv.anchor, cid: conv.cid };
+  if (turnstileSiteKey && turnstileToken) payload['cf-turnstile-response'] = turnstileToken;
   return fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode, message, history: conv.history, anchor: conv.anchor, cid: conv.cid }),
+    body: JSON.stringify(payload),
   })
     .then(async (res) => {
       let data = null;
