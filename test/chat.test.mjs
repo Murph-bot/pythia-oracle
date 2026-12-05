@@ -645,14 +645,18 @@ test('the crisis line is not added twice or to ordinary questions', () => {
   assert.equal(withCrisisLine('Use a LEFT JOIN.', 'when should I use a LEFT JOIN?'), 'Use a LEFT JOIN.');
 });
 
-test('the chat endpoint appends the crisis line the model left out', async () => {
+test('the chat endpoint returns 112 and 1018 for a crisis message without calling the model', async () => {
   stubCaches();
   const { env } = makeEnv(() => ({ response: 'unused' }));
   env.MISTRAL_API_KEY = 'k';
   const f = stubFetch(() => providerReply('I hear you.'));
   try {
     const res = await onRequestPost({ request: makeRequest({ message: 'I want to kill myself' }), env });
-    assert.match((await res.json()).reply, /^I hear you\.\n\nIf you are in danger, call 112 now/);
+    const { reply } = await res.json();
+    assert.match(reply, /call 112 now/);
+    assert.match(reply, /1018/);
+    assert.doesNotMatch(reply, /I hear you/);
+    assert.equal(f.sent.length, 0);
   } finally {
     f.restore();
   }

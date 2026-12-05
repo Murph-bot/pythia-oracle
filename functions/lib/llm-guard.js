@@ -22,11 +22,26 @@ export function crisisLang(lastUserText, lang) {
   return GREEK_RE.test(lastUserText) ? 'el' : 'en';
 }
 
-export function withCrisisLine(reply, lastUserText, lang) {
-  if (!CRISIS_RE.test(fold(lastUserText || ''))) return reply;
-  if (reply.includes('112') && reply.includes('1018')) return reply;
+export function isCrisis(text) {
+  return CRISIS_RE.test(fold(text || ''));
+}
+
+export function crisisReply(lastUserText, lang) {
+  return CRISIS_LINE[crisisLang(lastUserText, lang)];
+}
+
+// Append 112 and 1018 even when the text does not match CRISIS_RE (e.g. a
+// selfharm moderation flag). Does not duplicate the numbers if they are present.
+export function appendCrisisLine(reply, lastUserText, lang) {
+  const body = String(reply ?? '');
+  if (body.includes('112') && body.includes('1018')) return body;
   const line = CRISIS_LINE[crisisLang(lastUserText, lang)];
-  return `${reply}\n\n${line}`;
+  return body.trim() ? `${body}\n\n${line}` : line;
+}
+
+export function withCrisisLine(reply, lastUserText, lang) {
+  if (!isCrisis(lastUserText)) return reply;
+  return appendCrisisLine(reply, lastUserText, lang);
 }
 
 // Stable literal placeholders; names are left untouched.
@@ -67,6 +82,12 @@ function categoriesFlagged(result) {
   return Object.values(cats).some((v) => v === true);
 }
 
+export function isSelfHarmCategory(result) {
+  const cats = result?.categories;
+  if (!cats || typeof cats !== 'object') return false;
+  return cats.selfharm === true || cats.self_harm === true;
+}
+
 export const MODERATION_REFUSAL_EN =
   'The smoke will not part for that question. The temple guards its secrets; ask something the Oracle may answer in plain sight.';
 export const MODERATION_REFUSAL_EL =
@@ -88,9 +109,12 @@ export async function moderateText(text, apiKey, fetchImpl = globalThis.fetch) {
     });
     if (!res.ok) return { flagged: false, failOpen: true };
     const data = await res.json();
-    const flagged = (data.results || []).some(categoriesFlagged);
+    const results = data.results || [];
+    const flagged = results.some(categoriesFlagged);
     if (!flagged) return { flagged: false };
-    return { flagged: true, refusal: moderationRefusal(text) };
+    let refusal = moderationRefusal(text);
+    if (results.some(isSelfHarmCategory)) refusal = appendCrisisLine(refusal, text);
+    return { flagged: true, refusal };
   } catch {
     return { flagged: false, failOpen: true };
   }

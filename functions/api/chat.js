@@ -3,8 +3,11 @@
 // provider to speak. Workers AI answers only while no provider key is set.
 
 import {
+  crisisReply,
+  isCrisis,
   isLlmPaused,
   maskChatMessages,
+  maskPii,
   moderateText,
   PAUSED_BODY,
   verifyTurnstile,
@@ -464,25 +467,29 @@ export async function onRequestPost(context) {
   const { turns, prev } = await trustedHistory(key, cid, anchor, history);
   let messages = [{ role: 'system', content: systemPrompt(athensToday()) }, ...trimHistory(turns)];
   messages.push({ role: 'user', content: message });
+  const lastUser = modeName === 'chat' ? message : turns.findLast((t) => t.role === 'user')?.content ?? '';
   messages = maskChatMessages(messages);
+  const maskedInput = maskPii(modeName === 'chat' ? message : lastUser);
+
+  const signedReply = async (reply) => {
+    if (!key || !cid) return json({ reply });
+    return json({
+      reply,
+      sig: await signText(key, linkPayload(cid, prev, modeName, message, reply)),
+    });
+  };
+
+  // Crisis help comes first and does not depend on the model or moderation.
+  if (isCrisis(lastUser)) return signedReply(crisisReply(lastUser));
 
   if (await isOverDailyIpCap(ip)) return json({ error: 'RATE_LIMIT' }, 429);
   if (await isOverGlobalCap(env)) return json({ error: 'BUDGET' }, 429);
 
   try {
-    const lastUser = modeName === 'chat' ? message : turns.findLast((t) => t.role === 'user')?.content ?? '';
     const modKey = env.MISTRAL_API_KEY || '';
-    const inputToModerate = modeName === 'chat' ? message : lastUser;
-    if (inputToModerate) {
-      const inputMod = await moderateText(inputToModerate, modKey);
-      if (inputMod.flagged) {
-        const refused = inputMod.refusal;
-        if (!key || !cid) return json({ reply: refused });
-        return json({
-          reply: refused,
-          sig: await signText(key, linkPayload(cid, prev, modeName, message, refused)),
-        });
-      }
+    if (maskedInput) {
+      const inputMod = await moderateText(maskedInput, modKey);
+      if (inputMod.flagged) return signedReply(inputMod.refusal);
     }
     const provider = providerFor(env);
     const maxTokens = replyTokens(mode, lastUser);
@@ -493,8 +500,7 @@ export async function onRequestPost(context) {
     const outputMod = await moderateText(answer, modKey);
     if (outputMod.flagged) answer = outputMod.refusal;
     const reply = withCrisisLine(answer, lastUser);
-    if (!key || !cid) return json({ reply });
-    return json({ reply, sig: await signText(key, linkPayload(cid, prev, modeName, message, reply)) });
+    return signedReply(reply);
   } catch (err) {
     const code = err && (err.code || err.status);
     if (code === 3036) return json({ error: 'BUDGET' }, 429); // daily free neurons spent
