@@ -15,9 +15,11 @@ const MAX_BODY = 131072; // bytes; a full 20-turn history of long Greek replies 
 // Visitors type free text, so it is treated as EU personal data: Mistral (EU)
 // by default, Claude Haiku as the backup. Exact model versions only.
 // PYTHIA_PROVIDER picks one; its key comes from the env var named in keyEnv.
+export const MISTRAL_API_BASE = 'https://api.eu.mistral.ai';
+
 export const PROVIDERS = {
   mistral: {
-    url: 'https://api.mistral.ai/v1/chat/completions',
+    url: `${MISTRAL_API_BASE}/v1/chat/completions`,
     keyEnv: 'MISTRAL_API_KEY',
     model: 'mistral-small-2603',
     acceptsTemperature: true,

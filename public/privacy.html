@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Privacy notice for PYTHIA, the Oracle of Delphi website.">
+<title>Privacy — PYTHIA</title>
+<link rel="canonical" href="https://pythia-oracle.pages.dev/privacy">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' x='50' text-anchor='middle' font-size='80' fill='%23d4af37' font-family='Georgia'%3E%CE%A9%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #05070d;
+    --gold: #d4af37;
+    --text: #cdd6e4;
+    --dim: #5c6a82;
+    --serif: Georgia, 'Times New Roman', serif;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(1200px 800px at 50% 20%, #0a1020 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: var(--serif);
+    line-height: 1.55;
+    padding: 8vh 6vw 12vh;
+  }
+  main { max-width: 40rem; margin: 0 auto; }
+  h1 { color: var(--gold); font-weight: normal; font-size: 1.8rem; }
+  h2 { color: var(--gold); font-weight: normal; font-size: 1.15rem; margin: 1.6rem 0 0.5rem; }
+  p, li { margin: 0.6rem 0; }
+  ul { padding-left: 1.2rem; }
+  .meta, nav { font-family: var(--mono); font-size: 0.85rem; color: var(--dim); margin: 0.4rem 0 1.2rem; }
+  a { color: var(--gold); }
+  hr { border: 0; border-top: 1px solid #1c2433; margin: 2.5rem 0; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">← PYTHIA</a></nav>
+
+<article lang="en">
+<h1>Privacy</h1>
+<p class="meta">Last updated 5 December 2026</p>
+<p>This notice describes what the code of <a href="https://pythia-oracle.pages.dev/">pythia-oracle.pages.dev</a> actually does. PYTHIA is run by Sotirios Goulas, named in the site footer.</p>
+
+<h2>What is sent, and why</h2>
+<p>Each message you type is sent to Mistral AI, which acts as a processor, to generate a reply. Inference runs on Mistral’s EU endpoint (api.eu.mistral.ai). This site does not store your conversations on the server. Your chat is saved only in your own browser; type <code>clear</code> on the oracle to erase it.</p>
+<p>If no Mistral key is configured, Cloudflare Workers AI may answer instead. If the site is switched to the Anthropic backup, Anthropic receives the messages; that path is not EU inference.</p>
+<p>Your IP address is used only to count requests and stop abuse.</p>
+
+<h2>Legal basis</h2>
+<p>You ask for a reply. Rate-limit counts use the legitimate interest of protecting the service. This notice does not rely on consent.</p>
+
+<h2>How long data is kept</h2>
+<ul>
+  <li>Conversations are not kept on the server.</li>
+  <li>Per-visitor rate-limit counts expire within 24 hours.</li>
+  <li>A global daily counter in Cloudflare KV expires within 48 hours.</li>
+  <li>Mistral may keep the input and output of each API call for 30 rolling days for abuse monitoring, unless Zero Data Retention is in place. This notice does not claim that Zero Data Retention is enabled. Cloudflare Workers AI and Anthropic, if used, keep data under their own terms.</li>
+</ul>
+<p>No accounts, no cookies, no analytics.</p>
+
+<h2>Contact</h2>
+<p>For any privacy request, including access or deletion, email <a href="mailto:info@pithelo.com">info@pithelo.com</a>.</p>
+</article>
+
+<hr>
+
+<article lang="el">
+<h1>Απόρρητο</h1>
+<p class="meta">Τελευταία ενημέρωση 5 Δεκεμβρίου 2026</p>
+<p>Αυτή η σελίδα περιγράφει τι κάνει πραγματικά ο κώδικας του <a href="https://pythia-oracle.pages.dev/">pythia-oracle.pages.dev</a>. Την ΠΥΘΙΑ τη διατηρεί ο Sotirios Goulas, που αναφέρεται στο υποσέλιδο του ιστότοπου.</p>
+
+<h2>Τι στέλνεται και γιατί</h2>
+<p>Κάθε μήνυμα που γράφεις στέλνεται στη Mistral AI, η οποία ενεργεί ως εκτελούσα την επεξεργασία, για να παραχθεί απάντηση. Η επεξεργασία της πρόβλεψης γίνεται στο ευρωπαϊκό σημείο πρόσβασης της Mistral (api.eu.mistral.ai). Ο ιστότοπος δεν αποθηκεύει τις συνομιλίες στον server. Η συνομιλία μένει μόνο στον browser σου· γράψε <code>clear</code> στην Πυθία για να τη σβήσεις.</p>
+<p>Αν δεν έχει ρυθμιστεί κλειδί Mistral, μπορεί να απαντήσει το Cloudflare Workers AI. Αν ο ιστότοπος περάσει στην εφεδρεία της Anthropic, η Anthropic λαμβάνει τα μηνύματα· αυτό το μονοπάτι δεν είναι ευρωπαϊκή επεξεργασία πρόβλεψης.</p>
+<p>Η διεύθυνση IP σου χρησιμοποιείται μόνο για να μετρηθούν τα αιτήματα και να περιοριστεί η κατάχρηση.</p>
+
+<h2>Νομική βάση</h2>
+<p>Ζητάς απάντηση. Οι μετρητές ορίων βασίζονται στο έννομο συμφέρον προστασίας της υπηρεσίας. Αυτή η ενημέρωση δεν βασίζεται σε συγκατάθεση.</p>
+
+<h2>Για πόσο καιρό κρατιούνται τα δεδομένα</h2>
+<ul>
+  <li>Οι συνομιλίες δεν κρατιούνται στον server.</li>
+  <li>Οι μετρητές ορίων ανά επισκέπτη λήγουν εντός 24 ωρών.</li>
+  <li>Ένας συνολικός ημερήσιος μετρητής στο Cloudflare KV λήγει εντός 48 ωρών.</li>
+  <li>Η Mistral μπορεί να κρατά την είσοδο και την έξοδο κάθε κλήσης API για 30 κυλιόμενες ημέρες, για την παρακολούθηση κατάχρησης, εκτός αν ισχύει Zero Data Retention. Αυτή η σελίδα δεν ισχυρίζεται ότι το Zero Data Retention είναι ενεργό. Το Cloudflare Workers AI και η Anthropic, αν χρησιμοποιηθούν, κρατούν δεδομένα με τους δικούς τους όρους.</li>
+</ul>
+<p>Χωρίς λογαριασμούς, χωρίς cookies, χωρίς analytics.</p>
+
+<h2>Επικοινωνία</h2>
+<p>Για κάθε αίτημα σχετικό με προσωπικά δεδομένα, συμπεριλαμβανομένης της πρόσβασης ή της διαγραφής, γράψε στο <a href="mailto:info@pithelo.com">info@pithelo.com</a>.</p>
+</article>
+</main>
+</body>
+</html>

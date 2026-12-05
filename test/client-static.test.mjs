@@ -44,6 +44,19 @@ test('chat replies keep their signature and send it back as history', () => {
 
 test('the privacy notice is reachable from the footer and as an incantation', () => {
   assert.match(html, /id="privacy-link"/);
+  assert.match(html, /href="\/privacy"/);
   assert.match(js, /privacy: cmdPrivacy/);
   assert.match(js, /does not store your conversations/);
+  assert.match(js, /api\.eu\.mistral\.ai/);
+  const privacy = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+  assert.match(privacy, /lang="el"/);
+  assert.match(privacy, /Mistral AI/);
+  assert.match(privacy, /api\.eu\.mistral\.ai/);
+  assert.match(privacy, /legal basis/i);
+  assert.match(privacy, /Νομική βάση/);
+  assert.match(privacy, /30 rolling days/);
+  assert.match(privacy, /30 κυλιόμενες ημέρες/);
+  assert.match(privacy, /does not claim that Zero Data Retention is enabled/);
+  assert.match(privacy, /info@pithelo\.com/);
+  assert.doesNotMatch(privacy, /TODO/);
 });
