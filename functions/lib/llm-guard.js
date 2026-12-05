@@ -79,7 +79,9 @@ export function maskChatMessages(messages) {
 function categoriesFlagged(result) {
   const cats = result?.categories;
   if (!cats || typeof cats !== 'object') return false;
-  return Object.values(cats).some((v) => v === true);
+  return Object.entries(cats).some(
+    ([name, v]) => v === true && !IGNORED_MODERATION_CATEGORIES.includes(name)
+  );
 }
 
 export function isSelfHarmCategory(result) {
@@ -96,6 +98,11 @@ export const MODERATION_REFUSAL_EL =
 export function moderationRefusal(text) {
   return GREEK_RE.test(text) ? MODERATION_REFUSAL_EL : MODERATION_REFUSAL_EN;
 }
+
+// After maskPii, Mistral often flags the [email] and [phone] placeholders as
+// `pii`. Ignore those leftover categories when scoring already-masked text.
+// Every other category, including selfharm, still refuses.
+export const IGNORED_MODERATION_CATEGORIES = Object.freeze(['pii']);
 
 // Fail open when apiKey is missing, the API errors, or the call times out.
 export async function moderateText(text, apiKey, fetchImpl = globalThis.fetch) {
