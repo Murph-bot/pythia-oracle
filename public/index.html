@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="PYTHIA — the Oracle of Delphi, reincarnated as a website. Speak to her. She answers.">
+<!-- When set, Cloudflare Turnstile runs before /api/chat (server: TURNSTILE_SECRET). -->
+<meta name="turnstile-sitekey" content="">
 <title>PYTHIA — The Oracle of Delphi</title>
 <link rel="canonical" href="https://pythia-oracle.pages.dev/">
 <meta property="og:type" content="website">
@@ -151,6 +153,7 @@
     <span id="prompt">pythia&gt;</span>
     <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" placeholder="speak to the oracle…" autofocus aria-label="Speak to the oracle">
   </div>
+  <div id="turnstile-slot" hidden></div>
 </div>
 <div id="credit">PYTHIA — an oracle by <a href="https://sotiriosgoulas.com" target="_blank" rel="noopener">Sotirios Goulas</a> · γνῶθι σεαυτόν · know thyself · <a href="/privacy" id="privacy-link">privacy</a></div>
 <div id="verdict" role="dialog" aria-modal="true" tabindex="-1" aria-label="The Oracle has spoken">
