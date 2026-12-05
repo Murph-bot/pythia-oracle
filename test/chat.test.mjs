@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequestPost, cleanReply, withCrisisLine } from '../functions/api/chat.js';
+import { onRequestPost, cleanReply, withCrisisLine, MISTRAL_API_BASE, PROVIDERS } from '../functions/api/chat.js';
 
 const GEMMA = '@cf/google/gemma-4-26b-a4b-it';
 const LLAMA = '@cf/meta/llama-3.2-3b-instruct';
@@ -512,6 +512,11 @@ function stubFetch(respond) {
 const providerReply = (content, finish_reason = 'stop') =>
   new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }] }), { status: 200 });
 
+test('Mistral calls use the EU inference host by default', () => {
+  assert.equal(MISTRAL_API_BASE, 'https://api.eu.mistral.ai');
+  assert.equal(new URL(PROVIDERS.mistral.url).hostname, 'api.eu.mistral.ai');
+});
+
 test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reasoning off, not Workers AI', async () => {
   stubCaches();
   const { env, calls } = makeEnv(() => ({ response: 'workers' }));
@@ -521,7 +526,7 @@ test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reaso
     const res = await onRequestPost({ request: makeRequest({ message: 'Γεια σου' }), env });
     assert.equal((await res.json()).reply, 'Know thyself.');
     assert.equal(calls.length, 0);
-    assert.equal(f.sent[0].url, 'https://api.mistral.ai/v1/chat/completions');
+    assert.equal(f.sent[0].url, `${MISTRAL_API_BASE}/v1/chat/completions`);
     assert.equal(f.sent[0].body.model, 'mistral-small-2603');
     assert.equal(f.sent[0].body.reasoning_effort, 'none');
     assert.equal(f.sent[0].body.temperature, 0.6);

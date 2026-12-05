@@ -452,7 +452,7 @@ function cmdJudge() { incantation('judge', 'The Oracle weighs your karma...', JU
 function cmdFortune() { incantation('fortune', 'The Oracle whispers:', FORTUNES); }
 function cmdCreate() { incantation('create', 'The void stirs...', IDEAS); }
 
-const PRIVACY = 'Privacy. This site does not store your conversations. Your chat is saved only in your own browser; type clear to erase it. Each message is sent to an AI provider to generate a reply: Mistral AI in the EU, or Cloudflare Workers AI or Anthropic when Mistral is not in use. Your IP address is used only to prevent abuse, and that record expires within 24 hours. No accounts, no cookies, no analytics.';
+const PRIVACY = 'Privacy. This site does not store your conversations. Your chat is saved only in your own browser; type clear to erase it. Each message is sent to Mistral AI as a processor on its EU endpoint (api.eu.mistral.ai) to generate a reply, or to Cloudflare Workers AI or Anthropic when Mistral is not in use. Your IP address is used only to prevent abuse. The full notice, in English and Greek, is at /privacy.';
 
 function cmdPrivacy() { printText(PRIVACY, 'dim'); }
 
@@ -830,11 +830,6 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('a, input, button')) return;
   if (String(getSelection().toString())) return;
   $cmd.focus();
-});
-$('privacy-link').addEventListener('click', (e) => {
-  e.preventDefault();
-  printText('privacy', 'echo');
-  cmdPrivacy();
 });
 window.addEventListener('resize', onResize);
 
