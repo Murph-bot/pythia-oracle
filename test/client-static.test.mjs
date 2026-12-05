@@ -57,5 +57,6 @@ test('the privacy notice is reachable from the footer and as an incantation', ()
   assert.match(privacy, /30 rolling days/);
   assert.match(privacy, /30 κυλιόμενες ημέρες/);
   assert.match(privacy, /does not claim that Zero Data Retention is enabled/);
-  assert.match(privacy, /TODO: this site does not yet publish a privacy contact email/);
+  assert.match(privacy, /info@pithelo\.com/);
+  assert.doesNotMatch(privacy, /TODO/);
 });
