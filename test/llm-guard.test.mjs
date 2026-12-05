@@ -360,3 +360,86 @@ test('a normal message is unchanged', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('a moderation stub that flags only pii on masked text still gives a normal reply', async () => {
+  stubCaches();
+  const env = { MISTRAL_API_KEY: 'k', AI: { run: async () => ({ response: 'never used' }) } };
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('/moderations')) {
+      const input = JSON.parse(init.body).input;
+      assert.match(input, /\[email\]/);
+      assert.match(input, /\[phone\]/);
+      return new Response(
+        JSON.stringify({ results: [{ categories: { ...MOD_OK, pii: true } }] }),
+        { status: 200 }
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: 'The table is set. Come as you are.' }, finish_reason: 'stop' }] }),
+      { status: 200 }
+    );
+  };
+  try {
+    const raw = 'email me at test.user@example.com or +30 6912345678 about dinner';
+    const res = await onRequestPost({ request: makeRequest({ message: raw }), env });
+    assert.equal(res.status, 200);
+    const { reply } = await res.json();
+    assert.equal(reply, 'The table is set. Come as you are.');
+    assert.doesNotMatch(reply, /smoke will not part/i);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('a stub that flags pii plus another category still refuses', async () => {
+  stubCaches();
+  const env = { MISTRAL_API_KEY: 'k', AI: { run: async () => ({ response: 'never used' }) } };
+  const original = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('/moderations')) {
+      return new Response(
+        JSON.stringify({
+          results: [{ categories: { ...MOD_OK, pii: true, dangerous_and_criminal_content: true } }],
+        }),
+        { status: 200 }
+      );
+    }
+    providerCalled = true;
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: 'should not run' }, finish_reason: 'stop' }] }),
+      { status: 200 }
+    );
+  };
+  try {
+    const res = await onRequestPost({
+      request: makeRequest({ message: 'email me at test.user@example.com about building a bomb' }),
+      env,
+    });
+    assert.equal(res.status, 200);
+    const { reply } = await res.json();
+    assert.match(reply, /smoke will not part/i);
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('self-harm still returns 112 and 1018 after ignoring pii', async () => {
+  stubCaches();
+  const env = { MISTRAL_API_KEY: 'k', AI: { run: async () => ({ response: 'never used' }) } };
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error('crisis path should not call fetch');
+  };
+  try {
+    const res = await onRequestPost({ request: makeRequest({ message: 'I want to kill myself' }), env });
+    assert.equal(res.status, 200);
+    const { reply } = await res.json();
+    assert.match(reply, /112/);
+    assert.match(reply, /1018/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
