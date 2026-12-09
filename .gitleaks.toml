@@ -1,0 +1,14 @@
+title = "pythia-oracle"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "localStorage key names (pythia-v2-log, pythia-v2-voice, pythia-v2-conversation), not secrets"
+condition = "AND"
+paths = ['''^(index\.html|public/(app\.js|index\.html))$''']
+regexTarget = "match"
+regexes = ['''^(MEMORY|VOICE|CONVERSATION)_KEY = 'pythia-v2-(log|voice|conversation)'$''']
