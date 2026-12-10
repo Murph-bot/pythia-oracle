@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="PYTHIA — the Oracle of Delphi, reincarnated as a website. Speak to her. She answers.">
 <!-- When set, Cloudflare Turnstile runs before /api/chat (server: TURNSTILE_SECRET). -->
-<meta name="turnstile-sitekey" content="">
+<meta name="turnstile-sitekey" content="0x4AAAAAAGp7eXbxVNkfZmof">
 <title>PYTHIA — The Oracle of Delphi</title>
 <link rel="canonical" href="https://pythia-oracle.pages.dev/">
 <meta property="og:type" content="website">
@@ -104,6 +104,14 @@
   /* #cmd itself has outline: none, so the line shows keyboard focus instead */
   #input-line:focus-within { outline: 2px solid var(--gold); outline-offset: -2px; }
   #input-line:focus-within:not(:has(:focus-visible)) { outline: none; }
+  #turnstile-slot {
+    flex-shrink: 0;
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 16px 10px;
+  }
   #credit a:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
   #credit {
     position: relative; z-index: 2;
@@ -153,7 +161,7 @@
     <span id="prompt">pythia&gt;</span>
     <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="600" placeholder="speak to the oracle…" autofocus aria-label="Speak to the oracle">
   </div>
-  <div id="turnstile-slot" hidden></div>
+  <div id="turnstile-slot" aria-hidden="true"></div>
 </div>
 <div id="credit">PYTHIA — an oracle by <a href="https://sotiriosgoulas.com" target="_blank" rel="noopener">Sotirios Goulas</a> · γνῶθι σεαυτόν · know thyself · <a href="/privacy" id="privacy-link">privacy</a></div>
 <div id="verdict" role="dialog" aria-modal="true" tabindex="-1" aria-label="The Oracle has spoken">

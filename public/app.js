@@ -678,10 +678,21 @@ const ERROR_LINES = {
 };
 
 let turnstileToken = '';
+let turnstileWidgetId = null;
 const turnstileSiteKey = document.querySelector('meta[name="turnstile-sitekey"]')?.content?.trim() || '';
+
+function resetTurnstileChallenge() {
+  turnstileToken = '';
+  if (turnstileWidgetId != null && window.turnstile) {
+    try {
+      window.turnstile.reset(turnstileWidgetId);
+    } catch (e) { /* widget not ready */ }
+  }
+}
+
 if (turnstileSiteKey) {
   const slot = $('turnstile-slot');
-  if (slot) slot.hidden = false;
+  if (slot) slot.removeAttribute('aria-hidden');
   const s = document.createElement('script');
   s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad';
   s.async = true;
@@ -689,12 +700,12 @@ if (turnstileSiteKey) {
   document.head.appendChild(s);
   window.onTurnstileLoad = () => {
     if (!window.turnstile || !slot) return;
-    window.turnstile.render(slot, {
+    turnstileWidgetId = window.turnstile.render(slot, {
       sitekey: turnstileSiteKey,
       theme: 'dark',
       callback: (token) => { turnstileToken = token; },
       'expired-callback': () => { turnstileToken = ''; },
-      'error-callback': () => { turnstileToken = ''; },
+      'error-callback': () => { resetTurnstileChallenge(); },
     });
   };
 }
@@ -716,7 +727,10 @@ function consult(mode, message, conv) {
       if (res.ok && data && typeof data.reply === 'string') return { reply: data.reply, sig: data.sig };
       return { error: (data && data.error) || 'AI' };
     })
-    .catch(() => ({ error: 'NETWORK' }));
+    .catch(() => ({ error: 'NETWORK' }))
+    .finally(() => {
+      if (turnstileSiteKey) resetTurnstileChallenge();
+    });
 }
 
 // Builds what the server needs to verify the history: the last 20 turns, the

@@ -85,9 +85,9 @@ Optional safety controls (Pages secrets / `.dev.vars`):
 - `TURNSTILE_SECRET` — when set, `/api/chat` requires a valid
   `cf-turnstile-response` token (Cloudflare Turnstile siteverify). When unset,
   verification is skipped so production keeps working until you create a widget.
-- Turnstile site key — set the `turnstile-sitekey` meta tag in
-  `public/index.html` (non-empty `content`) so the browser renders the widget
-  and sends the token.
+- Turnstile site key — the public key lives in the `turnstile-sitekey` meta tag
+  in `public/index.html`. Server verification stays off until you set
+  `TURNSTILE_SECRET` in Pages secrets.
 ```
 
 The AI binding comes from `wrangler.toml` (`[ai] binding = "AI"`).

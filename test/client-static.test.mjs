@@ -42,6 +42,13 @@ test('chat replies keep their signature and send it back as history', () => {
   assert.match(js, /role: 'assistant', content: e\.s, sig: e\.g/);
 });
 
+test('Turnstile site key, layout slot, and post-request reset are wired in the client', () => {
+  assert.match(html, /name="turnstile-sitekey" content="0x4AAAAAAGp7eXbxVNkfZmof"/);
+  assert.match(html, /#turnstile-slot[\s\S]*min-height:\s*65px/);
+  assert.match(js, /resetTurnstileChallenge/);
+  assert.match(js, /\.finally\(\(\) => \{[\s\S]*resetTurnstileChallenge/);
+});
+
 test('the privacy notice is reachable from the footer and as an incantation', () => {
   assert.match(html, /id="privacy-link"/);
   assert.match(html, /href="\/privacy"/);
