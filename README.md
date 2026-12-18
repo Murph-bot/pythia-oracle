@@ -2,7 +2,7 @@
 
 A public, AI-powered oracle. Any visitor can speak to her; she answers with
 wit, wisdom, and the occasional Greek maxim. Powered by Cloudflare Pages and
-Mistral Small 4 (EU), with Workers AI as the free fallback.
+Mistral 5 Flash (EU), with Workers AI as the free fallback.
 
 - Live: https://pythia-oracle.pages.dev
 - Built by: Sotirios Goulas ([sotiriosgoulas.com](https://sotiriosgoulas.com))
@@ -16,7 +16,7 @@ Browser (public/index.html — vanilla, zero build, static = unlimited/free)
 Pages Function (functions/api/chat.js — Workers Free quota)
    │  validate → rate-limit (Cache API per IP) → system prompt → provider
    ▼
-Mistral Small 4 (mistral-small-2603, OpenAI-compatible API) by default,
+Mistral 5 Flash (mistral-5-flash, OpenAI-compatible API) by default,
 Claude Haiku 5.5 as the backup, Workers AI while no provider key is set
 ```
 
@@ -112,7 +112,7 @@ The AI binding comes from `wrangler.toml` (`[ai] binding = "AI"`).
 ### Providers
 
 `PROVIDERS` in `functions/api/chat.js` pins each model version. Visitors type
-free text, so the default is Mistral Small 4 (EU host). `PYTHIA_PROVIDER`
+free text, so the default is Mistral 5 Flash (EU host). `PYTHIA_PROVIDER`
 picks `mistral` or `anthropic`. Compare them on the 20 prompts in
 `eval/prompts.json` with `npm run eval` (reads keys from `.dev.vars`) before switching.
 

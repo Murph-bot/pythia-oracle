@@ -43,8 +43,8 @@
   can do this. Everything else works without it.
 - **Provider first**: with `MISTRAL_API_KEY` set (or `PYTHIA_PROVIDER=anthropic`
   + `ANTHROPIC_API_KEY`), `/api/chat` calls that OpenAI-compatible API with the
-  pinned model in `PROVIDERS` and skips Workers AI entirely. Mistral Small 4
-  returns `content` as chunks even with `reasoning_effort: "none"`; `textOf`
+  pinned model in `PROVIDERS` and skips Workers AI entirely. Mistral 5 Flash
+  returns `content` as chunks with `reasoning_effort: "low"`; `textOf`
   reads the text chunks. Never use `-latest` aliases or send visitor text to
   DeepSeek/GLM/MiniMax's own APIs. The Workers AI notes below apply only when
   no provider key is set.

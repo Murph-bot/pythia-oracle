@@ -537,7 +537,7 @@ test('Mistral calls use the EU inference host by default', () => {
   assert.equal(new URL(PROVIDERS.mistral.url).hostname, 'api.eu.mistral.ai');
 });
 
-test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reasoning off, not Workers AI', async () => {
+test('with a Mistral key, the reply comes from pinned Mistral 5 Flash with low reasoning, not Workers AI', async () => {
   stubCaches();
   const { env, calls } = makeEnv(() => ({ response: 'workers' }));
   env.MISTRAL_API_KEY = 'k';
@@ -548,11 +548,27 @@ test('with a Mistral key, the reply comes from pinned Mistral Small 4 with reaso
     assert.equal(calls.length, 0);
     const prov = chatFetch(f.sent);
     assert.equal(prov.url, `${MISTRAL_API_BASE}/v1/chat/completions`);
-    assert.equal(prov.body.model, 'mistral-small-2603');
-    assert.equal(prov.body.reasoning_effort, 'none');
-    assert.equal(prov.body.temperature, 0.6);
-    assert.equal(prov.body.max_tokens, 640);
+    assert.equal(prov.body.model, 'mistral-5-flash');
+    assert.equal(prov.body.reasoning_effort, 'low');
+    assert.equal('temperature' in prov.body, false);
+    assert.equal(prov.body.temperature, undefined);
+    assert.equal(prov.body.max_tokens, 1600);
     assert.equal(prov.init.headers.Authorization, 'Bearer k');
+  } finally {
+    f.restore();
+  }
+});
+
+test('Mistral 5 Flash raises small mode max_tokens budgets to leave room for low reasoning', async () => {
+  stubCaches();
+  const { env } = makeEnv(() => ({ response: 'workers' }));
+  env.MISTRAL_API_KEY = 'k';
+  const f = stubFetch(() => providerReply([{ type: 'thinking', thinking: [] }, { type: 'text', text: 'Ship small.' }]));
+  try {
+    const res = await onRequestPost({ request: makeRequest({ mode: 'fortune' }), env });
+    assert.equal((await res.json()).reply, 'Ship small.');
+    const prov = chatFetch(f.sent);
+    assert.equal(prov.body.max_tokens, 1600);
   } finally {
     f.restore();
   }
