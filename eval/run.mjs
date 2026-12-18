@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { MODES, PROVIDERS, cleanReply, providerBody, replyTokens, systemPrompt, textOf, withCrisisLine } from '../functions/api/chat.js';
 
 const PRICES_PER_MTOK = {
+  'mistral-5-flash': { in: 0.21, out: 0.6 },
   'mistral-small-2603': { in: 0.15, out: 0.6 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
 };
@@ -64,6 +65,6 @@ prompts.forEach((p, i) => {
   const label = cell(p.message ?? `[${p.mode}]`);
   lines.push(`| **${p.id}**<br>${label} | ${ran.map(([n]) => cell(results[n][i].reply || results[n][i].error || '(empty)')).join(' | ')} |`);
 });
-lines.push('', 'Prices per million tokens: Mistral Small 4 $0.15 in / $0.60 out (docs.mistral.ai/models/mistral-small-4-0-26-03); Claude Haiku 5.5 $0.10 / $0.50 under 100K-token prompts (confirm on platform.claude.com pricing).');
+lines.push('', 'Prices per million tokens: Mistral 5 Flash $0.21 in / $0.60 out; Claude Haiku 5.5 $0.10 / $0.50 under 100K-token prompts (confirm on platform.claude.com pricing).');
 writeFileSync(out, lines.join('\n') + '\n');
 console.log(`wrote ${out}`);

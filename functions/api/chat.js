@@ -35,9 +35,10 @@ export const PROVIDERS = {
   mistral: {
     url: `${MISTRAL_API_BASE}/v1/chat/completions`,
     keyEnv: 'MISTRAL_API_KEY',
-    model: 'mistral-small-2603',
-    acceptsTemperature: true,
-    extra: { reasoning_effort: 'none' },
+    model: 'mistral-5-flash',
+    acceptsTemperature: false,
+    minMaxTokens: 1600,
+    extra: { reasoning_effort: 'low' },
   },
   anthropic: {
     url: 'https://api.anthropic.com/v1/chat/completions',
@@ -337,8 +338,8 @@ function isForeignOrigin(request) {
   }
 }
 
-// Mistral Small 4 returns content as a list of chunks (thinking, then text)
-// even with reasoning off; other providers return a string.
+// Mistral 5 Flash returns content as a list of chunks (thinking, then text)
+// with reasoning on; other providers return a string.
 export function textOf(content) {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -360,7 +361,7 @@ function providerFor(env) {
 export const providerBody = (provider, messages, maxTokens, temperature) => ({
   model: provider.model,
   messages,
-  max_tokens: maxTokens,
+  max_tokens: Math.max(maxTokens, provider.minMaxTokens ?? 0),
   ...(provider.acceptsTemperature && { temperature }),
   ...provider.extra,
 });
