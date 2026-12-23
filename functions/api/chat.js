@@ -37,8 +37,8 @@ export const PROVIDERS = {
     keyEnv: 'MISTRAL_API_KEY',
     model: 'mistral-5-flash',
     acceptsTemperature: false,
-    minMaxTokens: 1600,
-    extra: { reasoning_effort: 'low' },
+    minMaxTokens: 3200,
+    extra: { reasoning_effort: 'high' },
   },
   anthropic: {
     url: 'https://api.anthropic.com/v1/chat/completions',
