@@ -22,13 +22,78 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ]
+          }
+        ]
+      }
     ]
   },
   "permissions": {
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.local)",
-      "Read(./.dev.vars)"
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(!.env.*.example)",
+      "Read(.dev.vars*)",
+      "Read(!.dev.vars.example)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/scripts/check.sh)",
+      "Bash(git * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git -C * clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout * -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git checkout -f*)",
+      "Bash(git checkout --force*)",
+      "Bash(git switch -f*)",
+      "Bash(git switch *--discard-changes*)",
+      "Bash(git restore *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(git push *main*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push *--delete*)",
+      "Bash(git branch -D *)",
+      "Bash(npm run deploy*)",
+      "Bash(wrangler deploy*)",
+      "Bash(wrangler versions deploy*)",
+      "Bash(wrangler rollback*)",
+      "Bash(wrangler secret *)",
+      "Bash(wrangler d1 delete*)",
+      "Bash(wrangler * --remote*)",
+      "Bash(npx *wrangler* deploy*)",
+      "Bash(npx *wrangler* rollback*)",
+      "Bash(npx *wrangler* secret *)",
+      "Bash(npx *wrangler* d1 delete*)",
+      "Bash(npx *wrangler* * --remote*)",
+      "Bash(npm exec *wrangler*)",
+      "Bash(wrangler * deploy*)",
+      "Bash(sh -c *wrangler*)",
+      "Bash(bash -*c *wrangler*)",
+      "Bash(npm x *wrangler*)",
+      "Bash(npm * exec *wrangler*)",
+      "Bash(*.bin/wrangler *)",
+      "Bash(npm run eval*)",
+      "Bash(node *eval/run.mjs*)"
     ]
   }
 }
