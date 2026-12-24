@@ -93,7 +93,13 @@
       "Bash(npm * exec *wrangler*)",
       "Bash(*.bin/wrangler *)",
       "Bash(npm run eval*)",
-      "Bash(node *eval/run.mjs*)"
+      "Bash(node *eval/run.mjs*)",
+      "Bash(wrangler delete*)",
+      "Bash(npx *wrangler* delete*)",
+      "Bash(wrangler * delete*)",
+      "Bash(wrangler d1 time-travel restore*)",
+      "Bash(npx *wrangler* d1 time-travel restore*)",
+      "Bash(wrangler * secret *)"
     ]
   }
 }
