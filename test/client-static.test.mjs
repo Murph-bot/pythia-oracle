@@ -50,7 +50,7 @@ test('Turnstile site key, layout slot, and post-request reset are wired in the c
 });
 
 test('the footer links back to pithelo.com', () => {
-  assert.match(html, /<div id="credit">.*<a href="https:\/\/pithelo\.com\/#tools" id="pithelo-link">/);
+  assert.match(html, /<div id="credit">.*<a href="https:\/\/pithelo\.com\/#tools" id="pithelo-link" target="_blank" rel="noopener">/);
 });
 
 test('the privacy notice is reachable from the footer and as an incantation', () => {
